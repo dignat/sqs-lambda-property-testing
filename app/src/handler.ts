@@ -16,11 +16,17 @@ import type { OrderStore } from "./order-store.js";
 export function createHandler(store: OrderStore) {
   return async (event: SQSEvent): Promise<SQSBatchResponse> => {
     const batchItemFailures: SQSBatchResponse["batchItemFailures"] = [];
+    console.log(JSON.stringify({ msg: "batch received", size: event.Records.length }));
 
     for (const record of event.Records) {
       try {
         await store.recordEvent(parseOrderEvent(record.body));
-      } catch {
+      } catch (err) {
+        console.log(JSON.stringify({
+        msg: "record failed",
+        messageId: record.messageId,
+        error: err instanceof Error ? err.message : String(err),
+      }));
         batchItemFailures.push({ itemIdentifier: record.messageId });
       }
     }
